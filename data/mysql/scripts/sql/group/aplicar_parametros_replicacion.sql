@@ -1,0 +1,1 @@
+CHANGE REPLICATION SOURCE TO SOURCE_USER="rep_user", SOURCE_PASSWORD="rep_user_P4ssW0Rd." FOR CHANNEL "group_replication_recovery";

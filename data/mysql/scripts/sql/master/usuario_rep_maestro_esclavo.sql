@@ -1,0 +1,10 @@
+CREATE USER 'rep_user'@'%' IDENTIFIED BY 'rep_user_P4ssW0Rd.';
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'rep_user'@'%';
+GRANT SELECT, REPLICATION SLAVE ON *.* TO 'rep_user'@'%';
+FLUSH PRIVILEGES;
+
+
+CREATE USER 'rep_user'@'localhost' IDENTIFIED BY 'rep_user_P4ssW0Rd.';
+REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'rep_user'@'localhost';
+GRANT REPLICATION SLAVE ON *.* TO 'rep_user'@'localhost';
+FLUSH PRIVILEGES; 

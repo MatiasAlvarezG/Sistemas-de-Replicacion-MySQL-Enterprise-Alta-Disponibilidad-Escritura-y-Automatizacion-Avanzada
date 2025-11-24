@@ -1,0 +1,21 @@
+# El archivo es para uso completo del script gestionar_backups.sh.
+# Contiene información de todos los backups realizados y valores para restaurar 
+# No modificar el archivo a mano y tampoco eliminar la sentencia de inserción.
+
+#### [INSERTAR NUEVOS BACKUP DESDE AQUI] ####
+
+----------------------------------------------------------------------------------
+ORIGINAL
+----------------------------------------------------------------------------------
+BK_NAME_DOCKER_COMPOSE_ORIGINAL=docker-compose_ORIGINAL.yml
+BK_ORIGINAL_DF_ULTIMO_PUERTO_MAESTRO=3310
+BK_ORIGINAL_DF_ULTIMO_PUERTO_ESCLAVO=3311
+BK_ORIGINAL_DF_ULTIMO_SERVER_ID_MAESTRO=5
+BK_ORIGINAL_DF_ULTIMO_SERVER_ID_ESCLAVO=6
+BK_ORIGINAL_DF_SLAVES_CREADOS=3
+BK_ORIGINAL_DF_MASTER_CREADOS=3
+BK_ORIGINAL_DF_SERVICES_NAME_MASTER=mysql_proyecto_replicate_master_
+BK_ORIGINAL_DF_SERVICES_NAME_SLAVE=mysql_proyecto_replicate_slave_
+BK_ORIGINAL_DF_HOST_MASTER=mysql_master_
+BK_ORIGINAL_DF_HOST_SLAVE=mysql_slave_
+##################################################################################

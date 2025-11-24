@@ -1,0 +1,5 @@
+mysql-connector-python==8.3.0
+
+# La fecha de la api de docker fue liberada en mayo de 2024. Puede que si cambia los binarios de docker la api deba cambiarse 
+#  y el código utilizado para el mismo quede despreciado. En ese caso debería aportar la IP de los contendores a utilizar a mano.
+docker==7.1.0

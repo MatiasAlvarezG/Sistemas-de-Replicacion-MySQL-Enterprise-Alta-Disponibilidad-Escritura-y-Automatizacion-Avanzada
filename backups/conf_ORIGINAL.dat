@@ -1,0 +1,185 @@
+##############################################################################################################################################################
+# Archivo de configuración necesario para el correcto funcionamiento de ejecutar_proyecto.sh
+# No modifique manualmente ninguna sección. Si lo hace, debe mantener todo junto: <PROP>=<VALOR>, No debe:<PROP> = <VALOR>
+# Utilice el script ./modificar_proyecto.sh --conf [opt] para configurar:
+#     <opt>:
+#         --set-max-[master|slave] : Establecer cantidad de nodo a utilizar según el tipo.
+#         --set-sync [async|semi-sync|sync] : Establece el nivel de sincronización.
+#         --set-test [0|1] : Establece si debe realizarse el test cada vez que se inicia alguna topología.
+#         --set-services-name-[master|slave] "nombre" : Establecer el nombre de servicio y contenedor (DEBE SER IGUAL PARA TODOS EN docker-compose.yml).
+#         --set-host-name-[master|slave] "host" : Establecer el nombre de host. (DEBE SER IGUAL PARA TODOS EN docker-compose.yml).
+#         --set-timetout [10000-N] : Establecer el tiempo de espera de sincronización de un nodo
+#         --set-replica-count [1-N] : Establecer cuantos nodos deben sincronizarse
+#         --set-type-rep-group ['single'|'multi'] : Establecer el modo para la replicación en grupo
+#         --set-use-mysql-router [0|1] : Establecer el uso de MySQL Router para la replicación en grupo
+#         --set-start-monitoring-layer [0|1] : Establecer si debe iniciarse la capa de monitorización cada vez que se inicia una topología.
+#
+# El script ./modificar_proyecto.sh puede ser usando con flags ó interactivamente. 
+# Puede ver su modo de uso con el flag --help
+##############################################################################################################################################################
+
+[[PROJECT]]
+AUTOR="MATIAS ALVAREZ"
+GITHUB=matiasalvarezg
+PROJECT_NAME="Replicación-BD-Avanzada[MySQL[Server-Router-Shell]-Bash-Python-Prometheus-Grafana-Cadvisor-Docker]-STACK-Matias_Alvarez"
+
+[[BUILD]]
+BUILD=0
+
+[[DIRS]]
+# CARPETA scripts HOST
+DIR_SCRIPT=data/mysql/scripts
+DIR_SCRIPT_SQL=data/mysql/scripts/sql
+DIR_SCRIPT_BASH=data/mysql/scripts/bash
+
+# CARPETA utilidades
+DIR_UTILS=utils
+
+# CARPETA en el contendor MySQL
+DIR_SCRIPT_CONTAINER=/scripts/sql
+DIR_ETC_CONTAINER=/etc
+
+[[SCRIPTS]]
+SCRIPT_NAME_CONF_SLAVE_4_M_S=conf_slave_for_master_to_slave.sql
+
+[[CONF-REPLICATION]]
+CONF_MY_DB=0
+CONF_REP=0
+
+[[TOPOLOGIA]]
+# Determina el tipo de topología. Es designada al final de la configuración inicial (por lo tanto no debe modificarse).
+# Sus valores pueden ser ['ME', 'MM', 'C', 'GRS', 'GRM', '']. Por defecto es "" (vacio)
+TOP_TYPE=
+
+# Replicación Maestro-Esclavo
+REP_M_E=0
+
+# Replicación Maestro-Maestro
+REP_M_M=0
+
+# Replicación circular
+REP_C=0
+ 
+# Group Replication
+REP_GR=0
+ 
+# TYPE_REP_GRP puede ser 'single' ó 'multi' (sin comillas). Por defecto es 'single'! 
+# Debe modificar este parámetro antes de construir los servicios. Ya que es formateado a 'single' al destruir los mismos.
+# Puede modificar esto usando ./configurar_proyecto.sh  --set-type-rep-group ['single'|'multi']
+TYPE_REP_GRP=single
+
+[[SYNCHRONIZATION]]
+# Nivel de sincronización en la topología. Los valores pueden ser (sin comillas): ['async','semi-sync' y 'sync']. Por defecto es 'async'.
+# Debe modificar este parámetro antes de construir los servicios. Ya que es formateado a 'async' al destruir los servicios.
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-sync [async|semi-sync|sync]
+TYPE_SYNC=async
+
+# Determina que se configuró la replicación sync ó semi-sync
+CONF_SYNC=0
+ 
+# Determina el tiempo de espera de sincronización de un nodo (al superarse la fuente se vuelve asincrónica por un tiempo)
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-timetout [10000-N]
+SET_TIMEOUT=10000
+
+# Determina cuantos nodos deben sincronizarse antes de mostrar la nueva información tras una transacción
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-replica-count [1-N]
+SET_REPLICA_COUNT=1
+
+[[TEST]]
+# Testea la topología configurada al finalizar la creación/inicialización.
+# NOTA: Inserta algunos registros que no son eliminados para probar el funcionamiento.
+# Si desea evitar esto cada vez que inicie alguna topología cambie su valor a 0.
+# IMPORTANTE: Debe tener instalado python [3.8 a 3.12] (probado en 3.10.12) y las librerías requeridas (data/python/requirements.txt)
+# Se recomienda instalar un entorno virtual (con venv), instalar las librarías y luego iniciar el entorno, caso seguido ejecutar_proyecto.sh [-m|-M|-c|-g]
+# De esta forma aíslas las dependencias y tienes un control total sobre el entorno.
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-test 0|1.
+
+TEST_SERVICES=1
+
+[[SERVICES-NAMES]]
+# Es importante que los nombres definidos aquí sean los mismos del docker-compose.yml, ademas debe terminar SIEMPRE con un guion bajo.
+# Al último '_' le sigue el número del nodo (por ej: {...}_1, {...}_2, etc)
+# El número del nodo es manejado en el script.
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-services-name-[master|slave] "nuevo_nombre"
+
+SERVICES_NAME_MASTER=mysql_proyecto_replicate_master_
+SERVICES_NAME_SLAVE=mysql_proyecto_replicate_slave_
+
+[[HOST-NAMES]]
+# Siguen la misma normativa que SERVICES-NAMES.
+# Puede modificar esto usando ./configurar_proyecto.sh --conf --set-host-name-[master|slave] "nuevo_nombre"
+HOST_MASTER=mysql_master_
+HOST_SLAVE=mysql_slave_
+
+[[SERVICES-INFO]]
+
+# MIN & MAX de cada tipo
+# MAX es el parámetro que importa, le dice al script cuantos servicios ejecutar.
+# Es util en ocasiones donde puedes tener N nodos instalados pero solo quiere que este la mitad en funcionamiento.
+# Puede modificar esto usando ./configurar_proyecto.sh  --set-max-[master|slave] N (donde N es un valor entre 1 y 9).
+
+MAX_MASTER=3
+MAX_SLAVE=3
+
+MIN_SLAVE=1
+MIN_MASTER=1
+
+[[DB-INFO]]
+NAME_DB=proyecto_matias_alvarez
+INIT_PORT=3306
+FINAL_PORT=3350
+
+# Formato utilizado para numerar los puertos
+SLAVE_PORTS_FORMAT=ODD
+MASTER_PORTS_FORMAT=PAIR
+
+# Verifica si se creó el usuario para la replicación
+CONF_REP_USER=0
+# Verifica si se crearon las tablas 
+DB_CREATE_TABLES=0
+# Verifica si se cargaron los datos
+DB_LOAD_DATA=0
+
+[[DB-SCHEMA]]
+# En todas las tablas se ignora la columna AutoIncrement -> Id{Nombre_Tabla} por ejemplo: IdUsuario (tabla usuarios) | IdRol (tabla roles)
+SCH_TABLE_USUARIOS=usuarios(Nombre,Apellido,IdRol_Usuario,Tipo_Usuario,Fecha_Alta,Fecha_Baja)
+SCH_TABLE_ROLES=roles(Rol)
+
+[[MYSQL-ROUTER]]
+# Al habilitarlo permite al modelo de replicación en grupo mejorar la disponibilidad, escalabilidad y simplifica la configuración de clientes 
+# al enrutar automáticamente las lecturas a réplicas y las escrituras al primario en un clúster de replicación en grupo. 
+# También maneja el failover y la recuperación de fallos sin intervención manual, asegurando alta disponibilidad y transparencia para las aplicaciones.
+# Para usarse se crea un cluster innoDB.
+# Puede modificar esto usando ./configurar_proyecto.sh  --set-use-mysql-router [0|1]
+USE_MYSQL_ROUTER=1
+
+[[MONITORING&OBSERVABILITY-LAYER]]
+# Inicia automáticamente la capa de monitoreo [Prometheus+Grafana+Cadvisor]
+# Puede modificar esto usando ./configurar_proyecto.sh  --set-start-monitoring-layer [0|1] 
+AUTOMATICALLY_START_MONITORING_LAYER=1
+
+[[CONF-DATA]]
+# Apartado específicamente para el script configurar_proyecto.sh. 
+# No modificar (a menos que hubiera realizado cambios manualmente y deba acomodar la lógica).
+
+# Servicios creados en docker-compose.yml
+MASTER_CREADOS=3
+SLAVES_CREADOS=3
+
+# Últimos datos de cada tipo
+ULTIMO_PUERTO_MAESTRO=3310
+ULTIMO_PUERTO_ESCLAVO=3311
+ULTIMO_SERVER_ID_MAESTRO=5
+ULTIMO_SERVER_ID_ESCLAVO=6
+
+# Es el último backup creado. Se encuentra en $DIR_PROYECTO/backups
+# La información de cada bk se encuentra en bk.dat. No interactúe manualmente con el mismo.
+# Si desea restaurar una copia utilice ./configurar_proyecto.sh --restore-docker-compose ["last"|"name"|"original"].
+# "last" es la última versión creada, "name" es un versión especifica en /backups y "original" es el docker-compose inicial provisto para el proyecto.
+# El script encargado de esto se encuentra en $DIR_PROYECTO/utils/bins/gestionar_backups.sh.
+BK_NAME_DOCKER_COMPOSE_LAST=
+
+# Nombre del docker-compose original provisto por el proyecto.
+# NO SE RECOMIENDA MODIFICAR ESTE NOMBRE!
+BK_NAME_DOCKER_COMPOSE_ORIGINAL=docker-compose_ORIGINAL.yml
+

@@ -1,0 +1,246 @@
+#####################################################################################################################################################################################################
+# NOTAS IMPORTANTES: 
+# (1) NO CAMBIAR Ó ELIMINAR LOS SEPARADORES DE GRUPO (MAESTRO/ESCLAVOS) Y SEPARADORES DE INSERCIÓN.
+#
+# (2) Para interactuar con docker-compose.yml utilice el script configurar_proyecto.sh.
+# El mismo permite modificar el docker-compose.yml y de actualizar conf.dat (utilizado por ./ejecutar_proyecto.sh) manteniendo la integridad y coherencia del proyecto.
+# También crea un backup del docker-compose.yml y lo almacena en /backups. En caso de error del proceso restaura esta copia.
+# Puede restaurar cualquier copia de docker-compose.yml usando: ./configurar_proyecto.sh --restore-docker-compose ["last"|"name"|"original"]. 
+# "Last" es la última copia generada. "Name" es una copia especificada de /backups y "original" es el docker-compose original del proyecto.
+# En caso que lo haga a mano el agregar o quitar nodos (maestro ó esclavos) se debe seguir la siguiente lógica:
+# En este docker-compose:
+#	(A) Puertos:
+#		     MAESTRO: Siempre PARES (empezando por 3306)
+#		     ESCLAVOS: Siempre IMPARES (empezando por 3307)
+# 	(B) SERVER-ID:
+#		     MAESTRO: Siempre IMPARES (empezando por 1)
+#		     Esclavos: Siempre PARES  (empezando por 2)
+# Luego debe modificar conf.dat (/data/mysql/conf/conf.dat) las propiedades:
+#	[[CONF-DATA]]
+#	MASTER_CREADOS=CANTIDAD_DE_NODOS_MAESTROS_DEFINIDO
+#	SLAVES_CREADOS=CANTIDAD_DE_NODOS_ESCLAVOS_DEFINIDO
+#       ULTIMO_PUERTO_MAESTRO=VALOR_DEL_ULTIMO_PUERTO_MAESTRO_ESTABLECIDO
+#       ULTIMO_PUERTO_ESCLAVO=VALOR_DEL_ULTIMO_PUERTO_ESCLAVO_ESTABLECIDO
+#       ULTIMO_SERVER_ID_MAESTRO=VALOR_DEL_ULTIMO_SERVER-ID_MAESTRO_ESTABLECIDO
+#       ULTIMO_SERVER_ID_ESCLAVO=VALOR_DEL_ULTIMO_SERVER-ID_ESCLAVO_ESTABLECIDO
+#
+#       [[SERVICES-INFO]]
+#       MAX_MASTER=CANTIDAD_DE_NODOS_MAESTROS_QUE_DESEA_EJECUTAR (La primera vez ejecutar la misma cantidad que los servicios definidos para configurar todos los nodos con la misma topología)
+#       MAX_SLAVES=CANTIDAD_DE_NODOS_ESCLAVOS_QUE_DESEA_EJECUTAR (idem a la recomendación de MAX_MASTER)
+#
+#       [[SERVICES-NAMES]]
+#       SERVICES_NAME_MASTER=NOMBRE-SERVICIO-MAESTRO_ (*) (**)
+#       SERVICES_NAME_SLAVE=NOMBRE-SERVICIO-ESCLAVO_ (*) (**)
+#
+#       [[HOST-NAMES]]
+#	HOST_MASTER=mysql_master_ (*) (**)
+#	HOST_SLAVE=mysql_slave_ (*) (**)
+#
+# IMPORTANTE: 
+# 	(*) En conf.dat no se pone el número de nodo, se termina con '_').
+#           Por ejemplo: HOST_MASTER=mysql_master_
+# 	(**) Se recomienda no cambiar este valor, en caso de hacerlo, debe formatear los servicios previamente y luego modificar este nuevo valor en docker-compose.yml
+#             aunque utilice configurar_proyecto.sh este no actualiza el nuevo nombre en el docker-compose.yml (pero si en conf.dat).
+#
+# Dado todas estos detalles se recomienda utilizar el script ./configura_proyecto.sh ya que se encarga de forma autónoma de estos detalles.
+# Modificar de forma manual puede generar problemas al utilizar el script ejecutar_proyecto.sh y que no se configuren e inicien corretamente las distintas topologías.
+#
+# (3) Si quiere agregar mas configuraciones en command debe mantener el mismo en una sola línea.
+#     Además debe actualizar configurar_proyecto.sh en la función agregar_servicio (línea +~ 151) en el apartado command para que cuando agregue nuevos servicios
+#      los mismos contengan esta nueva funciones (si es que lo necesita para su caso de uso).
+#####################################################################################################################################################################################################
+
+x-default-environment: &mysql-default-environment
+  MYSQL_ROOT_PASSWORD: 'Mysql_p4ssw0rd2025'
+  MYSQL_DATABASE: 'proyecto_matias_alvarez'
+
+services:
+###
+#### MAESTROS ####
+###
+  mysql_proyecto_replicate_master_1:
+    build:
+      context: .
+      dockerfile: dockerfiles/master/Dockerfile
+    container_name: mysql_proyecto_replicate_master_1
+    hostname: mysql_master_1
+    environment:
+      MYSQL_ROOT_HOST: '%'
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_master_1:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=1" ]
+
+  mysql_proyecto_replicate_master_2:
+    build:
+      context: .
+      dockerfile: dockerfiles/master/Dockerfile
+    container_name: mysql_proyecto_replicate_master_2
+    hostname: mysql_master_2
+    environment:
+      MYSQL_ROOT_HOST: '%'
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_master_2:/var/lib/mysql
+    ports:
+      - "3308:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=3" ]
+
+  mysql_proyecto_replicate_master_3:
+    build:
+      context: .
+      dockerfile: dockerfiles/master/Dockerfile
+    container_name: mysql_proyecto_replicate_master_3
+    hostname: mysql_master_3
+    environment:
+      MYSQL_ROOT_HOST: '%'
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_master_3:/var/lib/mysql
+    ports:
+      - "3310:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=5" ]
+
+#### [INSERTAR NUEVOS MAESTROS DESDE AQUI] ####
+
+###
+#### ESCLAVOS ####
+###
+  mysql_proyecto_replicate_slave_1:
+    build:
+      context: .
+      dockerfile: dockerfiles/slave/Dockerfile
+    container_name: mysql_proyecto_replicate_slave_1
+    hostname: mysql_slave_1
+    environment:
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_slave_1:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=2" ]
+
+  mysql_proyecto_replicate_slave_2:
+    build:
+      context: .
+      dockerfile: dockerfiles/slave/Dockerfile
+    container_name: mysql_proyecto_replicate_slave_2
+    hostname: mysql_slave_2
+    environment:
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_slave_2:/var/lib/mysql
+    ports:
+      - "3309:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=4" ]
+
+  mysql_proyecto_replicate_slave_3:
+    build:
+      context: .
+      dockerfile: dockerfiles/slave/Dockerfile
+    container_name: mysql_proyecto_replicate_slave_3
+    hostname: mysql_slave_3
+    environment:
+      <<: *mysql-default-environment
+    volumes:
+      - vol_mysql_slave_3:/var/lib/mysql
+    ports:
+      - "3311:3306"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+    command: [ "mysqld", "--server-id=6" ]
+
+#### [INSERTAR NUEVOS ESCLAVOS DESDE AQUI] ####
+
+###
+#### MySQL Route ####
+###
+  mysql_proyecto_replicate_router:
+    image: container-registry.oracle.com/mysql/community-router:8.4.0 
+    container_name: mysql_proyecto_replicate_router
+    hostname: mysql_router
+    environment:
+      MYSQL_HOST: 'mysql_master_1'
+      MYSQL_PORT: 3306
+      MYSQL_USER: 'router_user'
+      MYSQL_PASSWORD: 'router_P4ssw0rd'
+      MYSQL_CREATE_ROUTER_USER: 0
+    volumes:
+      - /data/mysql_router/conf:/etc/mysqlrouter
+    ports:
+      - "6446:6446"
+      - "6447:6447"
+      - "6448:6448"
+      - "6449:6449"
+      - "8443:8443"
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+
+###
+#### Capa de monitoreo ####
+###
+
+  mysql_proyecto_replicate_prometheus:
+    #image: prom/prometheus:v3.2.0
+    build:
+      context: .
+      dockerfile: dockerfiles/prometheus/Dockerfile
+    container_name: mysql_proyecto_replicate_prometheus
+    hostname: prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus-data:/prometheus
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+
+  mysql_proyecto_replicate_grafana:
+    image: grafana/grafana:11.5.2
+    container_name: mysql_proyecto_replicate_grafana
+    hostname: grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=matias_alvarez_data_engineer
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+
+  # https://github.com/google/cadvisor
+  mysql_proyecto_replicate_cadvisor:
+    image: gcr.io/cadvisor/cadvisor
+    container_name: mysql_proyecto_replicate_cadvisor
+    hostname: cadvisor
+    ports:
+      - "8080:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    networks:
+      - net_proyecto_matias_alvarez_replicacion_avanzada_mysql
+
+volumes:
+    vol_mysql_master_3:
+    vol_mysql_master_2:
+    vol_mysql_master_1:
+    vol_mysql_slave_3:
+    vol_mysql_slave_2:
+    vol_mysql_slave_1:
+    prometheus-data:
+
+networks:
+  net_proyecto_matias_alvarez_replicacion_avanzada_mysql:
+    driver: bridge
